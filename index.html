@@ -1,0 +1,2888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vaccine Confidence Navigator — Design Document</title>
+  
+  <!-- Fonts - matching deck exactly -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300;1,9..144,400&family=Source+Sans+3:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      /* Ocean Primary */
+      --ocean-deep: #1a3a4a;
+      --ocean-mid: #2d5a6b;
+      --ocean-light: #4a8a9a;
+      
+      /* Seafoam Secondary */
+      --seafoam: #7ab8a8;
+      --seafoam-light: #a8d4c8;
+      --seafoam-pale: #d4ebe4;
+      
+      /* Neutrals */
+      --sand: #f5f3ef;
+      --warm-white: #fafaf8;
+      --text-primary: #2a3a3a;
+      --text-secondary: #5a6a6a;
+      --text-muted: #8a9a9a;
+      
+      /* Accents */
+      --coral: #e07860;
+      --coral-soft: #e8a090;
+      --coral-pale: #f5d5cc;
+      --lavender: #b8b4d8;
+      --lavender-deep: #8a85b0;
+      --amber: #d4a574;
+      
+      /* Typography - matching deck */
+      --font-display: 'Fraunces', Georgia, serif;
+      --font-body: 'Source Sans 3', -apple-system, BlinkMacSystemFont, sans-serif;
+      
+      /* Spacing Scale */
+      --space-xs: 8px;
+      --space-sm: 16px;
+      --space-md: 24px;
+      --space-lg: 40px;
+      --space-xl: 64px;
+      --space-2xl: 100px;
+      --space-3xl: 140px;
+      
+      /* Motion */
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-out-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    html {
+      scroll-behavior: smooth;
+      font-size: 17px;
+    }
+    
+    body {
+      font-family: var(--font-body);
+      font-weight: 400;
+      color: var(--text-primary);
+      background: var(--warm-white);
+      line-height: 1.7;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    
+    /* ========================================
+       AMBIENT BACKGROUND
+    ======================================== */
+    .ambient-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      pointer-events: none;
+      z-index: -1;
+      overflow: hidden;
+    }
+    
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(100px);
+      opacity: 0.35;
+      animation: drift 30s ease-in-out infinite;
+    }
+    
+    .orb-1 {
+      width: 800px;
+      height: 800px;
+      background: radial-gradient(circle, var(--seafoam-pale) 0%, transparent 70%);
+      top: -300px;
+      right: -200px;
+    }
+    
+    .orb-2 {
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, var(--lavender) 0%, transparent 70%);
+      bottom: 30%;
+      left: -200px;
+      animation-delay: -10s;
+      opacity: 0.2;
+    }
+    
+    .orb-3 {
+      width: 700px;
+      height: 700px;
+      background: radial-gradient(circle, var(--seafoam-light) 0%, transparent 70%);
+      top: 50%;
+      right: -250px;
+      animation-delay: -20s;
+      opacity: 0.25;
+    }
+    
+    @keyframes drift {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(40px, -30px) scale(1.05); }
+      66% { transform: translate(-30px, 40px) scale(0.95); }
+    }
+    
+    /* ========================================
+       NAVIGATION
+    ======================================== */
+    .nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      padding: 20px 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(250, 250, 248, 0.8);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(122, 184, 168, 0.1);
+      transition: all 0.4s var(--ease-out-expo);
+    }
+    
+    .nav.scrolled {
+      padding: 12px 48px;
+      background: rgba(250, 250, 248, 0.95);
+    }
+    
+    .nav-brand {
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      font-weight: 400;
+      color: var(--ocean-deep);
+      letter-spacing: -0.01em;
+    }
+    
+    .nav-progress {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--seafoam), var(--ocean-light));
+      width: 0%;
+      transition: width 0.1s linear;
+    }
+    
+    .nav-links {
+      display: flex;
+      gap: 32px;
+    }
+    
+    .nav-links a {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-decoration: none;
+      letter-spacing: 0.02em;
+      transition: color 0.3s var(--ease-out-expo);
+    }
+    
+    .nav-links a:hover {
+      color: var(--ocean-deep);
+    }
+    
+    /* ========================================
+       HERO SECTION
+    ======================================== */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 140px 0 100px;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .hero-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 80px;
+    }
+    
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--ocean-light);
+      margin-bottom: 32px;
+      opacity: 0;
+      animation: fadeUp 1s var(--ease-out-expo) 0.2s forwards;
+    }
+    
+    .hero-eyebrow::before {
+      content: '';
+      width: 40px;
+      height: 1px;
+      background: var(--seafoam);
+    }
+    
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(3.5rem, 8vw, 6rem);
+      font-weight: 400;
+      color: var(--ocean-deep);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      max-width: 900px;
+      opacity: 0;
+      animation: fadeUp 1s var(--ease-out-expo) 0.4s forwards;
+    }
+    
+    .hero-subtitle {
+      font-family: var(--font-display);
+      font-size: clamp(1.3rem, 2.5vw, 1.6rem);
+      font-weight: 300;
+      font-style: italic;
+      color: var(--text-secondary);
+      max-width: 600px;
+      margin-top: 32px;
+      opacity: 0;
+      animation: fadeUp 1s var(--ease-out-expo) 0.6s forwards;
+    }
+    
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 48px;
+      margin-top: 64px;
+      padding-top: 32px;
+      border-top: 1px solid rgba(122, 184, 168, 0.2);
+      opacity: 0;
+      animation: fadeUp 1s var(--ease-out-expo) 0.8s forwards;
+    }
+    
+    .meta-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    
+    .meta-label {
+      font-size: 0.6rem;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    
+    .meta-value {
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--ocean-mid);
+    }
+    
+    .hero-scroll {
+      position: absolute;
+      bottom: 48px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      opacity: 0;
+      animation: fadeUp 1s var(--ease-out-expo) 1s forwards;
+    }
+    
+    .scroll-line {
+      width: 1px;
+      height: 40px;
+      background: linear-gradient(to bottom, var(--seafoam), transparent);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(40px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 0.3; transform: scaleY(1); }
+      50% { opacity: 1; transform: scaleY(1.2); }
+    }
+    
+    /* ========================================
+       CONTENT SECTIONS
+    ======================================== */
+    .section {
+      padding: var(--space-3xl) 0;
+      position: relative;
+    }
+    
+    .section + .section {
+      padding-top: var(--space-xl);
+    }
+    
+    .section-wide {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 var(--space-xl);
+    }
+    
+    .section-narrow {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 0 var(--space-lg);
+    }
+    
+    .section-number {
+      font-family: var(--font-display);
+      font-size: 0.8rem;
+      font-weight: 300;
+      color: var(--seafoam);
+      margin-bottom: var(--space-xs);
+      display: block;
+      letter-spacing: 0.05em;
+    }
+    
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 4vw, 2.75rem);
+      font-weight: 400;
+      color: var(--ocean-deep);
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+      margin-bottom: var(--space-md);
+    }
+    
+    .section-intro {
+      font-size: 1.1rem;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      max-width: 640px;
+      margin-bottom: var(--space-lg);
+    }
+    
+    /* Prose Typography */
+    .prose {
+      font-size: 1.05rem;
+      line-height: 1.8;
+      color: var(--text-primary);
+    }
+    
+    .prose p {
+      margin-bottom: 1.5em;
+    }
+    
+    .prose h3 {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 400;
+      color: var(--ocean-deep);
+      margin-top: 2.5em;
+      margin-bottom: 0.75em;
+      line-height: 1.3;
+    }
+    
+    .prose h4 {
+      font-family: var(--font-body);
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--ocean-mid);
+      margin-top: 1.75em;
+      margin-bottom: 0.5em;
+    }
+    
+    .prose strong {
+      font-weight: 600;
+      color: var(--ocean-deep);
+    }
+    
+    .prose em {
+      font-style: italic;
+      color: var(--text-secondary);
+    }
+    
+    /* Lead paragraph */
+    .lead {
+      font-size: 1.25rem;
+      line-height: 1.7;
+      color: var(--text-secondary);
+      margin-bottom: 2em;
+    }
+    
+    /* Drop cap */
+    .drop-cap::first-letter {
+      font-family: var(--font-display);
+      float: left;
+      font-size: 4.5rem;
+      line-height: 0.8;
+      padding-right: 12px;
+      padding-top: 8px;
+      color: var(--ocean-deep);
+    }
+    
+    /* Pull quote */
+    .pull-quote {
+      font-family: var(--font-display);
+      font-size: 1.8rem;
+      font-weight: 300;
+      font-style: italic;
+      color: var(--ocean-mid);
+      line-height: 1.4;
+      padding: 48px 0;
+      margin: 48px 0;
+      border-top: 1px solid var(--seafoam-pale);
+      border-bottom: 1px solid var(--seafoam-pale);
+      text-align: center;
+      max-width: 800px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    
+    .pull-quote cite {
+      display: block;
+      font-family: var(--font-body);
+      font-size: 0.85rem;
+      font-style: normal;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-top: 16px;
+      letter-spacing: 0.05em;
+    }
+    
+    /* ========================================
+       INTERACTIVE VISUALIZATION: THE SHIFT
+    ======================================== */
+    .shift-viz {
+      display: grid;
+      grid-template-columns: 1fr 80px 1fr;
+      gap: 32px;
+      margin: 64px 0;
+      padding: 48px;
+      background: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(20px);
+      border-radius: 24px;
+      border: 1px solid rgba(122, 184, 168, 0.15);
+    }
+    
+    .shift-column {
+      padding: 32px;
+      border-radius: 16px;
+      transition: all 0.4s var(--ease-out-expo);
+    }
+    
+    .shift-column.old {
+      background: linear-gradient(135deg, var(--coral-pale) 0%, rgba(255,255,255,0.5) 100%);
+      border: 1px solid rgba(224, 120, 96, 0.2);
+    }
+    
+    .shift-column.new {
+      background: linear-gradient(135deg, var(--seafoam-pale) 0%, rgba(255,255,255,0.5) 100%);
+      border: 1px solid rgba(122, 184, 168, 0.3);
+    }
+    
+    .shift-column:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 20px 60px rgba(26, 58, 74, 0.1);
+    }
+    
+    .shift-header {
+      font-size: 0.65rem;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+    }
+    
+    .shift-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 16px 0;
+      font-size: 1rem;
+      line-height: 1.5;
+      color: var(--text-primary);
+      border-bottom: 1px solid rgba(0,0,0,0.03);
+    }
+    
+    .shift-item:last-child {
+      border-bottom: none;
+    }
+    
+    .shift-icon {
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      margin-top: 2px;
+    }
+    
+    .shift-arrow-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .shift-arrow {
+      width: 60px;
+      height: 60px;
+      background: linear-gradient(135deg, var(--seafoam) 0%, var(--ocean-light) 100%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 1.5rem;
+      box-shadow: 0 8px 32px rgba(122, 184, 168, 0.3);
+    }
+    
+    /* ========================================
+       JOURNEY FLOW VISUALIZATION
+    ======================================== */
+    .journey-section {
+      padding: 100px 0;
+      background: linear-gradient(180deg, var(--warm-white) 0%, var(--sand) 50%, var(--warm-white) 100%);
+    }
+    
+    .journey-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 48px;
+    }
+    
+    .journey-intro {
+      text-align: center;
+      margin-bottom: 80px;
+    }
+    
+    .journey-flow {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    
+    .journey-line {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: linear-gradient(180deg, 
+        transparent 0%, 
+        var(--seafoam) 5%, 
+        var(--seafoam) 95%, 
+        transparent 100%
+      );
+      transform: translateX(-50%);
+    }
+    
+    .journey-phase {
+      display: grid;
+      grid-template-columns: 1fr 80px 1fr;
+      gap: 32px;
+      align-items: center;
+      padding: 48px 0;
+      position: relative;
+    }
+    
+    .journey-phase:nth-child(even) .phase-content {
+      grid-column: 3;
+      text-align: left;
+    }
+    
+    .journey-phase:nth-child(even) .phase-visual {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    
+    .journey-phase:nth-child(odd) .phase-content {
+      grid-column: 1;
+      text-align: right;
+    }
+    
+    .journey-phase:nth-child(odd) .phase-visual {
+      grid-column: 3;
+    }
+    
+    .phase-node {
+      grid-column: 2;
+      width: 64px;
+      height: 64px;
+      background: white;
+      border: 3px solid var(--seafoam);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 400;
+      color: var(--ocean-deep);
+      z-index: 10;
+      box-shadow: 0 4px 20px rgba(122, 184, 168, 0.2);
+      transition: all 0.4s var(--ease-out-expo);
+    }
+    
+    .journey-phase:hover .phase-node {
+      background: var(--seafoam);
+      color: white;
+      transform: scale(1.1);
+    }
+    
+    .phase-content h4 {
+      font-family: var(--font-display);
+      font-size: 1.4rem;
+      font-weight: 400;
+      color: var(--ocean-deep);
+      margin-bottom: 8px;
+    }
+    
+    .phase-content .phase-time {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--seafoam);
+      margin-bottom: 12px;
+    }
+    
+    .phase-content p {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+    
+    .phase-visual {
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      padding: 24px;
+      border: 1px solid rgba(122, 184, 168, 0.15);
+      min-height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.4s var(--ease-out-expo);
+    }
+    
+    .journey-phase:hover .phase-visual {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(26, 58, 74, 0.08);
+    }
+    
+    .phase-visual-inner {
+      text-align: center;
+    }
+    
+    .phase-visual-icon {
+      font-size: 1.5rem;
+      margin-bottom: var(--space-xs);
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    
+    .icon-text {
+      font-family: var(--font-display);
+      font-size: 1.4rem;
+      font-weight: 300;
+      color: var(--ocean-mid);
+    }
+    
+    .icon-bar {
+      width: 4px;
+      height: 24px;
+      background: var(--seafoam);
+      border-radius: 2px;
+    }
+    
+    .icon-bar.short {
+      height: 16px;
+    }
+    
+    .icon-bubble {
+      width: 28px;
+      height: 20px;
+      background: var(--seafoam-light);
+      border-radius: 10px 10px 10px 2px;
+    }
+    
+    .icon-bubble.small {
+      width: 20px;
+      height: 14px;
+      background: var(--seafoam-pale);
+      border-radius: 7px 7px 2px 7px;
+      margin-left: -8px;
+      margin-top: 8px;
+    }
+    
+    .icon-branch {
+      width: 32px;
+      height: 32px;
+      border: 2px solid var(--ocean-light);
+      border-radius: 50%;
+      position: relative;
+    }
+    
+    .icon-branch::before,
+    .icon-branch::after {
+      content: '';
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      background: var(--seafoam);
+      border-radius: 50%;
+    }
+    
+    .icon-branch::before {
+      top: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    
+    .icon-branch::after {
+      bottom: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    
+    .icon-interact {
+      width: 28px;
+      height: 28px;
+      border: 2px solid var(--ocean-light);
+      border-radius: 6px;
+      position: relative;
+    }
+    
+    .icon-interact::before {
+      content: '';
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      width: 12px;
+      height: 12px;
+      background: var(--seafoam);
+      border-radius: 3px;
+    }
+    
+    .icon-qa {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 400;
+      color: var(--ocean-mid);
+      background: var(--seafoam-pale);
+      padding: 6px 10px;
+      border-radius: 6px;
+    }
+    
+    .icon-compare {
+      font-family: var(--font-body);
+      font-size: 1.5rem;
+      font-weight: 300;
+      color: var(--ocean-light);
+    }
+    
+    .icon-wave {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 300;
+      color: var(--seafoam);
+      letter-spacing: 2px;
+    }
+    
+    .phase-visual-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+    
+    /* ========================================
+       MENTAL MODEL EXPLORER
+    ======================================== */
+    .mm-explorer {
+      margin: 80px 0;
+    }
+    
+    .mm-cluster {
+      margin-bottom: 64px;
+    }
+    
+    .mm-cluster-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    
+    .mm-cluster-badge {
+      padding: 10px 20px;
+      border-radius: 100px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: white;
+    }
+    
+    .mm-cluster-badge.evidence { background: linear-gradient(135deg, var(--ocean-light), var(--ocean-mid)); }
+    .mm-cluster-badge.threat { background: linear-gradient(135deg, var(--coral), var(--coral-soft)); }
+    .mm-cluster-badge.trust { background: linear-gradient(135deg, var(--lavender-deep), var(--lavender)); }
+    
+    .mm-cluster-title {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      font-weight: 400;
+      color: var(--ocean-deep);
+    }
+    
+    .mm-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+    }
+    
+    .mm-card {
+      background: white;
+      border-radius: 16px;
+      padding: 28px;
+      border-left: 4px solid var(--seafoam);
+      box-shadow: 0 2px 12px rgba(26, 58, 74, 0.04);
+      transition: all 0.4s var(--ease-out-expo);
+      cursor: pointer;
+    }
+    
+    .mm-card:hover {
+      transform: translateY(-4px) translateX(4px);
+      box-shadow: 0 12px 40px rgba(26, 58, 74, 0.08);
+    }
+    
+    .mm-card.evidence { border-left-color: var(--ocean-light); }
+    .mm-card.threat { border-left-color: var(--coral); }
+    .mm-card.trust { border-left-color: var(--lavender); }
+    
+    .mm-card-id {
+      font-family: monospace;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      background: var(--sand);
+      padding: 4px 8px;
+      border-radius: 4px;
+      display: inline-block;
+      margin-bottom: 12px;
+    }
+    
+    .mm-card-name {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 400;
+      color: var(--ocean-deep);
+      margin-bottom: 8px;
+    }
+    
+    .mm-card-desc {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+    
+    .mm-card-signals {
+      font-size: 0.85rem;
+      color: var(--ocean-mid);
+      font-style: italic;
+      padding-top: 12px;
+      border-top: 1px solid var(--seafoam-pale);
+    }
+    
+    /* ========================================
+       EE PEDAGOGICAL ARC
+    ======================================== */
+    .ee-arc-section {
+      padding: 100px 0;
+      background: linear-gradient(180deg, var(--ocean-deep) 0%, #0f2830 100%);
+      color: white;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .ee-arc-section::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+      opacity: 0.03;
+      pointer-events: none;
+    }
+    
+    .ee-arc-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 48px;
+      position: relative;
+      z-index: 1;
+    }
+    
+    .ee-arc-header {
+      text-align: center;
+      margin-bottom: 80px;
+    }
+    
+    .ee-arc-header .section-number {
+      color: var(--seafoam-light);
+    }
+    
+    .ee-arc-header .section-title {
+      color: white;
+    }
+    
+    .ee-arc-header .section-intro {
+      color: rgba(255,255,255,0.7);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    
+    .arc-steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+      position: relative;
+    }
+    
+    .arc-steps::before {
+      content: '';
+      position: absolute;
+      top: 50px;
+      left: 60px;
+      right: 60px;
+      height: 2px;
+      background: linear-gradient(90deg, 
+        var(--seafoam) 0%, 
+        var(--ocean-light) 33%, 
+        var(--lavender) 66%, 
+        var(--amber) 100%
+      );
+      opacity: 0.5;
+    }
+    
+    .arc-step {
+      text-align: center;
+      position: relative;
+    }
+    
+    .arc-step-number {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 1.8rem;
+      font-weight: 400;
+      position: relative;
+      z-index: 1;
+      transition: all 0.4s var(--ease-out-expo);
+    }
+    
+    .arc-step:nth-child(1) .arc-step-number {
+      background: linear-gradient(135deg, var(--seafoam), var(--seafoam-light));
+      color: var(--ocean-deep);
+    }
+    
+    .arc-step:nth-child(2) .arc-step-number {
+      background: linear-gradient(135deg, var(--ocean-light), var(--ocean-mid));
+      color: white;
+    }
+    
+    .arc-step:nth-child(3) .arc-step-number {
+      background: linear-gradient(135deg, var(--lavender), var(--lavender-deep));
+      color: white;
+    }
+    
+    .arc-step:nth-child(4) .arc-step-number {
+      background: linear-gradient(135deg, var(--amber), #c49464);
+      color: white;
+    }
+    
+    .arc-step:hover .arc-step-number {
+      transform: scale(1.1);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    }
+    
+    .arc-step-name {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      font-weight: 400;
+      color: white;
+      margin-bottom: 12px;
+    }
+    
+    .arc-step-desc {
+      font-size: 0.9rem;
+      color: rgba(255,255,255,0.6);
+      line-height: 1.5;
+      max-width: 200px;
+      margin: 0 auto;
+    }
+    
+    /* ========================================
+       THEORY CARDS
+    ======================================== */
+    .theory-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      margin: 48px 0;
+    }
+    
+    .theory-card {
+      background: white;
+      border-radius: 20px;
+      padding: 32px;
+      box-shadow: 0 2px 12px rgba(26, 58, 74, 0.04);
+      transition: all 0.4s var(--ease-out-expo);
+      border: 1px solid rgba(122, 184, 168, 0.1);
+    }
+    
+    .theory-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 16px 48px rgba(26, 58, 74, 0.1);
+    }
+    
+    .theory-category {
+      font-size: 0.6rem;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--seafoam);
+      margin-bottom: 12px;
+    }
+    
+    .theory-name {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      font-weight: 400;
+      color: var(--ocean-deep);
+      margin-bottom: 12px;
+      line-height: 1.3;
+    }
+    
+    .theory-desc {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+    
+    /* ========================================
+       RISK CARDS
+    ======================================== */
+    .risk-list {
+      margin: var(--space-lg) 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    
+    .risk-card {
+      display: grid;
+      grid-template-columns: 56px 1fr;
+      gap: var(--space-md);
+      padding: var(--space-md) var(--space-lg);
+      background: linear-gradient(135deg, var(--coral-pale) 0%, white 100%);
+      border-radius: 16px;
+      border: 1px solid rgba(224, 120, 96, 0.15);
+      transition: all 0.4s var(--ease-out-expo);
+    }
+    
+    .risk-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(224, 120, 96, 0.1);
+    }
+    
+    .risk-icon {
+      width: 56px;
+      height: 56px;
+      background: white;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px rgba(224, 120, 96, 0.15);
+    }
+    
+    .risk-icon::before {
+      content: '!';
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 500;
+      color: var(--coral);
+    }
+    
+    .risk-content h4 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 400;
+      color: var(--ocean-deep);
+      margin-bottom: 6px;
+    }
+    
+    .risk-content .risk-desc {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-bottom: var(--space-sm);
+      line-height: 1.6;
+    }
+    
+    .risk-mitigation {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 16px;
+      background: rgba(255,255,255,0.7);
+      border-radius: 12px;
+      font-size: 0.9rem;
+      color: var(--ocean-mid);
+    }
+    
+    .risk-mitigation strong {
+      color: var(--ocean-deep);
+      font-weight: 600;
+    }
+    
+    /* ========================================
+       DATA METRICS
+    ======================================== */
+    .metrics-section {
+      padding: 100px 0;
+      background: var(--sand);
+    }
+    
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+      margin: 48px 0;
+    }
+    
+    .metric-card {
+      background: white;
+      border-radius: 24px;
+      padding: 40px 32px;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(26, 58, 74, 0.04);
+      transition: all 0.4s var(--ease-out-expo);
+    }
+    
+    .metric-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 20px 60px rgba(26, 58, 74, 0.1);
+    }
+    
+    .metric-value {
+      font-family: var(--font-display);
+      font-size: 3.5rem;
+      font-weight: 400;
+      background: linear-gradient(135deg, var(--ocean-deep), var(--ocean-light));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1;
+      margin-bottom: 12px;
+    }
+    
+    .metric-label {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+    
+    /* ========================================
+       EXPERT INTERVIEWS
+    ======================================== */
+    .expert-section {
+      padding: 100px 0;
+    }
+    
+    .expert-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 32px;
+      margin: 48px 0;
+    }
+    
+    .expert-card {
+      background: white;
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(26, 58, 74, 0.04);
+      transition: all 0.4s var(--ease-out-expo);
+    }
+    
+    .expert-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 16px 48px rgba(26, 58, 74, 0.1);
+    }
+    
+    .expert-header {
+      padding: 32px;
+      background: linear-gradient(135deg, var(--seafoam-pale) 0%, white 100%);
+      border-bottom: 1px solid var(--seafoam-pale);
+    }
+    
+    .expert-name {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      font-weight: 400;
+      color: var(--ocean-deep);
+      margin-bottom: 4px;
+    }
+    
+    .expert-role {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+    
+    .expert-quote {
+      padding: 32px;
+    }
+    
+    .expert-quote blockquote {
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      font-style: italic;
+      font-weight: 300;
+      color: var(--ocean-mid);
+      line-height: 1.6;
+      position: relative;
+      padding-left: 24px;
+    }
+    
+    .expert-quote blockquote::before {
+      content: '"';
+      position: absolute;
+      left: 0;
+      top: -8px;
+      font-size: 3rem;
+      color: var(--seafoam-light);
+      font-family: Georgia, serif;
+    }
+    
+    /* ========================================
+       ASSESSMENT SECTION
+    ======================================== */
+    .assessment-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+      margin: 48px 0;
+    }
+    
+    .assessment-card {
+      border-radius: 24px;
+      padding: 40px;
+    }
+    
+    .assessment-card.formative {
+      background: linear-gradient(135deg, var(--seafoam-pale) 0%, white 100%);
+      border: 1px solid rgba(122, 184, 168, 0.2);
+    }
+    
+    .assessment-card.summative {
+      background: linear-gradient(135deg, var(--lavender) 0%, white 100%);
+      border: 1px solid rgba(184, 180, 216, 0.3);
+    }
+    
+    .assessment-type {
+      font-size: 0.6rem;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+    
+    .assessment-card h4 {
+      font-family: var(--font-display);
+      font-size: 1.4rem;
+      font-weight: 400;
+      color: var(--ocean-deep);
+      margin-bottom: 24px;
+    }
+    
+    .assessment-list {
+      list-style: none;
+    }
+    
+    .assessment-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 0;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      border-bottom: 1px solid rgba(0,0,0,0.04);
+    }
+    
+    .assessment-list li:last-child {
+      border-bottom: none;
+    }
+    
+    .assessment-list li::before {
+      content: '○';
+      color: var(--seafoam);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    
+    .assessment-card.summative .assessment-list li::before {
+      color: var(--lavender-deep);
+    }
+    
+    /* ========================================
+       TECH STACK
+    ======================================== */
+    .tech-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin: 48px 0;
+    }
+    
+    .tech-item {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      border: 1px solid rgba(122, 184, 168, 0.1);
+      transition: all 0.3s var(--ease-out-expo);
+    }
+    
+    .tech-item:hover {
+      border-color: var(--seafoam);
+      transform: translateY(-2px);
+    }
+    
+    .tech-label {
+      font-size: 0.6rem;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    
+    .tech-value {
+      font-weight: 600;
+      color: var(--ocean-deep);
+    }
+    
+    /* ========================================
+       USER STORIES
+    ======================================== */
+    .user-story {
+      background: white;
+      border-radius: 20px;
+      padding: 32px;
+      margin-bottom: 24px;
+      border-left: 4px solid var(--seafoam);
+      box-shadow: 0 2px 12px rgba(26, 58, 74, 0.04);
+      transition: all 0.4s var(--ease-out-expo);
+    }
+    
+    .user-story:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(26, 58, 74, 0.08);
+    }
+    
+    .user-story.stakeholder {
+      border-left-color: var(--lavender);
+    }
+    
+    .user-story-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: var(--space-sm);
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    
+    .user-story-persona {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    
+    .persona-avatar {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, var(--seafoam-pale), var(--seafoam-light));
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    
+    .persona-avatar.stakeholder-avatar {
+      background: linear-gradient(135deg, var(--lavender), var(--lavender-deep));
+    }
+    
+    .persona-letter {
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      font-weight: 400;
+      color: var(--ocean-deep);
+    }
+    
+    .stakeholder-avatar .persona-letter {
+      color: white;
+    }
+    
+    .persona-info h4 {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 400;
+      color: var(--ocean-deep);
+      margin: 0;
+      line-height: 1.3;
+    }
+    
+    .persona-info p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin: 0;
+      line-height: 1.4;
+    }
+    
+    .story-objective {
+      background: var(--seafoam-pale);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 0.65rem;
+      font-weight: 600;
+      color: var(--ocean-mid);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    
+    .story-objective.stakeholder-badge {
+      background: var(--lavender);
+      color: white;
+    }
+    
+    .user-story-content {
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      line-height: 1.7;
+    }
+    
+    .user-story-content p {
+      margin: 0;
+    }
+    
+    .user-story-content strong {
+      color: var(--ocean-mid);
+      font-weight: 500;
+    }
+    
+    .story-scenario {
+      background: var(--sand);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: 10px;
+      margin-top: var(--space-sm);
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+    
+    .scenario-label {
+      display: block;
+      font-size: 0.6rem;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--ocean-light);
+      margin-bottom: 6px;
+    }
+    
+    .stories-grid {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      margin-top: var(--space-lg);
+    }
+    
+    /* ========================================
+       CITATIONS & REFERENCES
+    ======================================== */
+    .citation {
+      font-size: 0.8rem;
+      color: var(--ocean-light);
+      font-style: normal;
+    }
+    
+    /* ========================================
+       LEARNING OBJECTIVES
+    ======================================== */
+    .objective {
+      display: flex;
+      gap: var(--space-md);
+      padding: var(--space-md) 0;
+      border-bottom: 1px solid rgba(122, 184, 168, 0.15);
+    }
+    
+    .objective:last-child {
+      border-bottom: none;
+    }
+    
+    .objective-number {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 300;
+      color: var(--seafoam);
+      flex-shrink: 0;
+      width: 50px;
+      line-height: 1;
+    }
+    
+    .objective-text {
+      font-size: 1.05rem;
+      line-height: 1.7;
+    }
+    
+    .objective-verb {
+      font-weight: 600;
+      color: var(--ocean-deep);
+    }
+    
+    /* ========================================
+       BARRIER CARDS
+    ======================================== */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      margin-top: 32px;
+    }
+    
+    .barrier-card {
+      background: white;
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 2px 12px rgba(26, 58, 74, 0.04);
+      border: 1px solid rgba(122, 184, 168, 0.1);
+      transition: all 0.4s var(--ease-out-expo);
+    }
+    
+    .barrier-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(26, 58, 74, 0.08);
+    }
+    
+    .barrier-type {
+      font-size: 0.6rem;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--coral);
+      margin-bottom: 8px;
+    }
+    
+    .barrier-card h4 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 400;
+      color: var(--ocean-deep);
+      margin-bottom: 12px;
+    }
+    
+    .barrier-card p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin: 0;
+    }
+    
+    .barrier-card em {
+      color: var(--ocean-mid);
+      font-style: normal;
+      font-weight: 500;
+    }
+    
+    @media (max-width: 1000px) {
+      .card-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    
+    @media (max-width: 700px) {
+      .card-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    
+    .references-section {
+      padding: 80px 0;
+      background: var(--sand);
+    }
+    
+    .references-list {
+      columns: 2;
+      column-gap: 48px;
+      margin-top: 32px;
+    }
+    
+    .reference-item {
+      break-inside: avoid;
+      margin-bottom: 16px;
+      padding: 16px 20px;
+      background: white;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+    
+    .reference-item strong {
+      color: var(--ocean-deep);
+      font-weight: 600;
+    }
+    
+    @media (max-width: 900px) {
+      .references-list {
+        columns: 1;
+      }
+    }
+    
+    /* ========================================
+       FOOTER
+    ======================================== */
+    footer {
+      padding: 100px 80px;
+      background: var(--ocean-deep);
+      color: white;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    footer::before {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 150px;
+      background: url("data:image/svg+xml,%3Csvg viewBox='0 0 1200 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 60 Q 300 120 600 60 T 1200 60 V 120 H 0 Z' fill='rgba(122,184,168,0.1)'/%3E%3C/svg%3E");
+      background-size: cover;
+      animation: wave 8s ease-in-out infinite;
+    }
+    
+    @keyframes wave {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(-50px); }
+    }
+    
+    .footer-content {
+      position: relative;
+      z-index: 1;
+    }
+    
+    .footer-logo {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 400;
+      margin-bottom: 16px;
+    }
+    
+    .footer-tagline {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      font-weight: 300;
+      font-style: italic;
+      color: rgba(255,255,255,0.7);
+      max-width: 500px;
+      margin: 0 auto 32px;
+    }
+    
+    .footer-meta {
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.5);
+    }
+    
+    /* ========================================
+       SCROLL ANIMATIONS
+    ======================================== */
+    .reveal {
+      opacity: 0;
+      transform: translateY(60px);
+      transition: opacity 0.8s var(--ease-out-expo), 
+                  transform 0.8s var(--ease-out-expo);
+    }
+    
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    
+    .reveal-delay-1 { transition-delay: 0.1s; }
+    .reveal-delay-2 { transition-delay: 0.2s; }
+    .reveal-delay-3 { transition-delay: 0.3s; }
+    .reveal-delay-4 { transition-delay: 0.4s; }
+    
+    /* ========================================
+       RESPONSIVE
+    ======================================== */
+    @media (max-width: 1100px) {
+      .theory-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      
+      .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      
+      .arc-steps {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 40px;
+      }
+      
+      .arc-steps::before {
+        display: none;
+      }
+    }
+    
+    @media (max-width: 900px) {
+      html { font-size: 16px; }
+      
+      .hero-inner,
+      .section-wide,
+      .journey-container,
+      .ee-arc-container {
+        padding: 0 32px;
+      }
+      
+      .nav {
+        padding: 16px 24px;
+      }
+      
+      .nav-links {
+        display: none;
+      }
+      
+      .shift-viz {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+      
+      .shift-arrow-container {
+        transform: rotate(90deg);
+      }
+      
+      .journey-phase {
+        grid-template-columns: 1fr;
+        gap: 24px;
+        text-align: center !important;
+      }
+      
+      .journey-phase .phase-content,
+      .journey-phase .phase-visual {
+        grid-column: 1 !important;
+        text-align: center !important;
+      }
+      
+      .journey-line {
+        display: none;
+      }
+      
+      .phase-node {
+        margin: 0 auto;
+      }
+      
+      .expert-grid,
+      .assessment-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .tech-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    
+    @media (max-width: 600px) {
+      .theory-grid,
+      .arc-steps,
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .mm-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Ambient Background -->
+  <div class="ambient-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  
+  <!-- Navigation -->
+  <nav class="nav">
+    <div class="nav-brand">Vaccine Confidence Navigator</div>
+    <div class="nav-links">
+      <a href="#context">Context</a>
+      <a href="#learners">Learners</a>
+      <a href="#stories">User Stories</a>
+      <a href="#journey">Journey</a>
+      <a href="#models">Mental Models</a>
+      <a href="#science">Science</a>
+      <a href="#evaluation">Evaluation</a>
+      <a href="#references">References</a>
+    </div>
+    <div class="nav-progress"></div>
+  </nav>
+  
+  <!-- Hero -->
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="hero-eyebrow">EDUC/ENGR 391 — Design Document</div>
+      <h1 class="hero-title">Vaccine Confidence Navigator</h1>
+      <p class="hero-subtitle">A 10-15 minute guided experience that helps vaccine-hesitant parents think through their concerns—not a persuasion tool, but a space for reflection.</p>
+      <div class="hero-meta">
+        <div class="meta-item">
+          <span class="meta-label">Project Lead</span>
+          <span class="meta-value">Madhura Padwal</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Course</span>
+          <span class="meta-value">EDUC/ENGR 391</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Duration</span>
+          <span class="meta-value">10-15 minutes</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Quarter</span>
+          <span class="meta-value">Fall 2025</span>
+        </div>
+      </div>
+    </div>
+    <div class="hero-scroll">
+      <span>Scroll to explore</span>
+      <div class="scroll-line"></div>
+    </div>
+  </header>
+  
+  <!-- Section 1: The Problem -->
+  <section class="section" id="context">
+    <div class="section-narrow">
+      <span class="section-number reveal">01</span>
+      <h2 class="section-title reveal">The Core Insight</h2>
+      
+      <div class="prose reveal">
+        <p class="lead drop-cap">Vaccine hesitancy is not an information deficit problem. It is identity-protective cognition—parents protecting their sense of self as thoughtful, careful caregivers.</p>
+        
+        <p>When a parent encounters information that challenges their vaccine-related beliefs, they don't simply update their mental model based on new evidence. Instead, they experience it as a threat to their identity as a good parent. The defensive response that follows isn't irrational; it's a deeply human protective mechanism.</p>
+        
+        <p>This insight changes everything about how we should approach vaccine communication. The traditional playbook—more facts, more authority, more urgency—doesn't just fail. It often backfires, entrenching the very hesitancy it aims to resolve.</p>
+      </div>
+    </div>
+    
+    <div class="section-wide reveal">
+      <div class="shift-viz">
+        <div class="shift-column old">
+          <div class="shift-header">Traditional Approach</div>
+          <div class="shift-item">
+            <span class="shift-icon">✗</span>
+            <span>"Convince them they're wrong"</span>
+          </div>
+          <div class="shift-item">
+            <span class="shift-icon">✗</span>
+            <span>Facts first, feelings later</span>
+          </div>
+          <div class="shift-item">
+            <span class="shift-icon">✗</span>
+            <span>Debunk the belief</span>
+          </div>
+          <div class="shift-item">
+            <span class="shift-icon">✗</span>
+            <span>Expert authority as leverage</span>
+          </div>
+          <div class="shift-item">
+            <span class="shift-icon">✗</span>
+            <span>Success = behavior change</span>
+          </div>
+        </div>
+        
+        <div class="shift-arrow-container">
+          <div class="shift-arrow">→</div>
+        </div>
+        
+        <div class="shift-column new">
+          <div class="shift-header">Our Approach</div>
+          <div class="shift-item">
+            <span class="shift-icon">✓</span>
+            <span>"Help them think more clearly"</span>
+          </div>
+          <div class="shift-item">
+            <span class="shift-icon">✓</span>
+            <span>Emotion first, then evidence</span>
+          </div>
+          <div class="shift-item">
+            <span class="shift-icon">✓</span>
+            <span>Explore the mental model</span>
+          </div>
+          <div class="shift-item">
+            <span class="shift-icon">✓</span>
+            <span>Reflective partnership</span>
+          </div>
+          <div class="shift-item">
+            <span class="shift-icon">✓</span>
+            <span>Success = clearer reasoning</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="section-narrow">
+      <blockquote class="pull-quote reveal">
+        "The moment a parent feels judged, they stop listening. Not because they're stubborn, but because their brain literally shifts into defensive mode."
+        <cite>— Dr. Lonnie Shumsky, Health Communication Practitioner</cite>
+      </blockquote>
+    </div>
+  </section>
+  
+  <!-- Section 2: Learners -->
+  <section class="section" id="learners">
+    <div class="section-narrow">
+      <span class="section-number reveal">02</span>
+      <h2 class="section-title reveal">Understanding the Learners</h2>
+      
+      <div class="prose reveal">
+        <p class="lead">Our primary learners are vaccine-hesitant parents—not anti-vaxxers, but parents caught between professional recommendations and personal uncertainty.</p>
+        
+        <p>They are careful, questioning, and protective. Their concerns are genuine attempts to make sense of confusing, often contradictory information. They've likely done significant research—sometimes more than their healthcare providers expect. What they lack isn't information; it's a framework for evaluating it.</p>
+        
+        <h3>What They Already Bring</h3>
+        
+        <h4>Knowledge</h4>
+        <p>These parents have consumed significant health information. They understand that vaccines exist and are recommended. They're often aware of specific concerns—timing, ingredients, reported reactions—in ways that suggest deep engagement with the topic, even if that engagement has led them to conclusions at odds with medical consensus.</p>
+        
+        <h4>Skills</h4>
+        <p>They can articulate their concerns with precision. They're capable of weighing tradeoffs—they do it constantly in other domains of parenting. They've successfully navigated other complex health decisions for their families.</p>
+        
+        <h4>Attitudes</h4>
+        <p>They are deeply invested in their child's wellbeing. They see themselves as thoughtful, careful parents—and this identity is central to understanding why traditional vaccine communication fails. Any approach that implicitly positions them as foolish, negligent, or misinformed will trigger defensive cognition.</p>
+        
+        <h3>What's Missing</h3>
+        
+        <p><strong>Metacognitive awareness.</strong> Parents don't recognize when their reasoning is being shaped by availability heuristics (vivid stories feel more real than statistics), timing coincidences (post hoc ergo propter hoc), or identity-protective cognition. They experience their conclusions as obvious rather than constructed.</p>
+        
+        <p><strong>Evidence evaluation skills.</strong> The difficulty of distinguishing anecdote from data, correlation from causation, or evaluating source credibility isn't a matter of intelligence—it's a matter of training. These skills aren't intuitive; they're learned.</p>
+        
+        <p><strong>Comfort with uncertainty.</strong> There's a strong desire for definitive answers in a domain where uncertainty is inherent. "We don't know everything" feels like evidence that something is being hidden, rather than an honest acknowledgment of the limits of science.</p>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Section 2B: User Stories -->
+  <section class="section" id="stories">
+    <div class="section-wide">
+      <span class="section-number reveal">02b</span>
+      <h2 class="section-title reveal">User Stories</h2>
+      <p class="section-intro reveal">Each user story maps to a specific learning objective, demonstrating how design decisions emerged from deep understanding of user needs.</p>
+      
+      <div class="stories-grid reveal">
+        <div class="user-story">
+          <div class="user-story-header">
+            <div class="user-story-persona">
+              <div class="persona-avatar"><span class="persona-letter">P</span></div>
+              <div class="persona-info">
+                <h4>First-Time Parent</h4>
+                <p>Concerned about timing after hearing a friend's story</p>
+              </div>
+            </div>
+            <span class="story-objective">Objective 1</span>
+          </div>
+          <div class="user-story-content">
+            <p><strong>As a</strong> first-time parent who heard about a friend's child "changing" after their 12-month shots, <strong>I want to</strong> express my worry without being immediately corrected, <strong>so that I</strong> feel heard before I'm asked to consider new information.</p>
+            <div class="story-scenario">
+              <span class="scenario-label">Design Response</span>
+              The Entry phase provides an open text field with no judgment. The Emotion Check-In validates that "protective" and "worried" are normal responses. Deep Canvassing asks "Has something happened—to you or someone you know?" before any evidence is shown.
+            </div>
+          </div>
+        </div>
+        
+        <div class="user-story">
+          <div class="user-story-header">
+            <div class="user-story-persona">
+              <div class="persona-avatar"><span class="persona-letter">P</span></div>
+              <div class="persona-info">
+                <h4>Research-Oriented Parent</h4>
+                <p>Skeptical of institutions, has read extensively online</p>
+              </div>
+            </div>
+            <span class="story-objective">Objective 2</span>
+          </div>
+          <div class="user-story-content">
+            <p><strong>As a</strong> parent who has done my own research and noticed that autism diagnoses happen around the same time as vaccines, <strong>I want to</strong> understand why doctors dismiss the timing connection, <strong>so that I</strong> can evaluate whether the timing is meaningful or coincidental.</p>
+            <div class="story-scenario">
+              <span class="scenario-label">Design Response</span>
+              The timing_causation EE shows an interactive timeline where users place markers for "vaccines given" and "changes noticed," then reveals that autism signs emerge in the same 12-18 month window regardless of vaccination status. The insight is discovered, not told.
+            </div>
+          </div>
+        </div>
+        
+        <div class="user-story">
+          <div class="user-story-header">
+            <div class="user-story-persona">
+              <div class="persona-avatar"><span class="persona-letter">P</span></div>
+              <div class="persona-info">
+                <h4>Community-Influenced Parent</h4>
+                <p>Trusts community more than institutions</p>
+              </div>
+            </div>
+            <span class="story-objective">Objective 4</span>
+          </div>
+          <div class="user-story-content">
+            <p><strong>As a</strong> parent who believes pharmaceutical companies have covered up problems before, <strong>I want to</strong> understand how safety issues would actually come to light, <strong>so that I</strong> can decide whether "they've lied before" means "they could be lying now."</p>
+            <div class="story-scenario">
+              <span class="scenario-label">Design Response</span>
+              The system_mistrust EE presents an interactive simulation: "Try to keep a safety signal hidden." Users click through 5 different actors (doctors, VAERS, plaintiff attorneys, journalists, whistleblowers) and see how each attempt to suppress creates more exposure.
+            </div>
+          </div>
+        </div>
+        
+        <div class="user-story">
+          <div class="user-story-header">
+            <div class="user-story-persona">
+              <div class="persona-avatar"><span class="persona-letter">G</span></div>
+              <div class="persona-info">
+                <h4>Grandparent Advisor</h4>
+                <p>Asked for opinion on grandchild's vaccines</p>
+              </div>
+            </div>
+            <span class="story-objective">Objective 5</span>
+          </div>
+          <div class="user-story-content">
+            <p><strong>As a</strong> grandparent who wants to support my child's decision-making without imposing my own views, <strong>I want to</strong> help them ask better questions of their pediatrician, <strong>so that they</strong> feel empowered in the conversation rather than lectured.</p>
+            <div class="story-scenario">
+              <span class="scenario-label">Design Response</span>
+              The Wrap-Up phase generates specific, open-ended questions based on the mental models explored: "Why do autism signs show up around the same age as vaccines?" or "What would change your mind if there were a real link?" These can be saved and brought to appointments.
+            </div>
+          </div>
+        </div>
+        
+        <div class="user-story stakeholder">
+          <div class="user-story-header">
+            <div class="user-story-persona">
+              <div class="persona-avatar stakeholder-avatar"><span class="persona-letter">S</span></div>
+              <div class="persona-info">
+                <h4>Healthcare Provider</h4>
+                <p>Wants to reduce confrontational vaccine conversations</p>
+              </div>
+            </div>
+            <span class="story-objective stakeholder-badge">Stakeholder</span>
+          </div>
+          <div class="user-story-content">
+            <p><strong>As a</strong> pediatrician with 15-minute appointments and patients who arrive defensive, <strong>I want</strong> parents to have processed their emotional concerns before our conversation, <strong>so that</strong> our limited time can focus on their specific questions rather than rebuilding trust from scratch.</p>
+            <div class="story-scenario">
+              <span class="scenario-label">Design Response</span>
+              The tool is designed to be used before clinical visits. Parents arrive having articulated their concerns, explored relevant mental models, and generated specific questions. The provider receives a more prepared, less defensive patient.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Section 2C: Learning Objectives -->
+  <section class="section" id="objectives">
+    <div class="section-narrow">
+      <span class="section-number reveal">02c</span>
+      <h2 class="section-title reveal">Learning Objectives</h2>
+      
+      <div class="prose reveal">
+        <p class="lead">Each objective uses Bloom's taxonomy verbs while addressing affective and metacognitive dimensions—not just what users will know, but how they'll think.</p>
+      </div>
+      
+      <div class="objective reveal">
+        <div class="objective-number">1</div>
+        <div class="objective-text"><span class="objective-verb">Articulate</span> personal vaccine concerns in one's own language and <span class="objective-verb">identify</span> the emotional weight attached to those concerns, recognizing that emotional responses are valid data about one's experience.</div>
+      </div>
+      
+      <div class="objective reveal">
+        <div class="objective-number">2</div>
+        <div class="objective-text"><span class="objective-verb">Distinguish</span> between temporal coincidence and causation by <span class="objective-verb">exploring</span> interactive simulations showing how timing overlaps inevitably occur when millions of events happen in the same developmental window.</div>
+      </div>
+      
+      <div class="objective reveal">
+        <div class="objective-number">3</div>
+        <div class="objective-text"><span class="objective-verb">Analyze</span> how individual stories relate to population-level patterns by <span class="objective-verb">navigating</span> visualizations that show where vivid anecdotes sit within broader distributions, without dismissing individual experiences.</div>
+      </div>
+      
+      <div class="objective reveal">
+        <div class="objective-number">4</div>
+        <div class="objective-text"><span class="objective-verb">Evaluate</span> the structure of scientific oversight by <span class="objective-verb">simulating</span> how information would need to flow for a safety concern to be successfully suppressed, revealing adversarial relationships that make coverups implausible.</div>
+      </div>
+      
+      <div class="objective reveal">
+        <div class="objective-number">5</div>
+        <div class="objective-text"><span class="objective-verb">Generate</span> specific, open-ended questions to bring to healthcare providers, transforming vague concerns into productive inquiry that can be addressed in clinical conversations.</div>
+      </div>
+      
+      <div class="objective reveal">
+        <div class="objective-number">6</div>
+        <div class="objective-text"><span class="objective-verb">Demonstrate</span> comfort with ongoing uncertainty by <span class="objective-verb">accepting</span> "clearer thinking" as a valid and valuable outcome even when definitive conclusions remain elusive.</div>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Section 2D: Barriers & Current Coping -->
+  <section class="section">
+    <div class="section-wide">
+      <span class="section-number reveal">02d</span>
+      <h2 class="section-title reveal">Barriers & Current Coping</h2>
+      
+      <div class="card-grid reveal">
+        <div class="barrier-card">
+          <div class="barrier-type">Logistical</div>
+          <h4>Time Constraints</h4>
+          <p>Limited time to research deeply. Brief clinical appointments don't allow for nuanced discussion. Need efficient entry points into complex topics.</p>
+        </div>
+        <div class="barrier-card">
+          <div class="barrier-type">Social</div>
+          <h4>Identity & Community</h4>
+          <p>In-group norms frame vaccine questioning as identity-protective. Community narratives reinforce skepticism. Accepting vaccine info can feel like betraying "people like us."</p>
+        </div>
+        <div class="barrier-card">
+          <div class="barrier-type">Individual</div>
+          <h4>Defensive Cognition</h4>
+          <p>Identity-protective cognition—accepting information can feel like admitting you were "fooled" or are a "bad parent." Emotional investment in existing conclusions.</p>
+        </div>
+        <div class="barrier-card">
+          <div class="barrier-type">Current Hack</div>
+          <h4>Anti-Vax Communities</h4>
+          <p>Provide emotional validation and clear answers. <em>Strength:</em> community, certainty. <em>Limitation:</em> echo chambers, no path to nuance.</p>
+        </div>
+        <div class="barrier-card">
+          <div class="barrier-type">Current Hack</div>
+          <h4>CDC/AAP Resources</h4>
+          <p>Authoritative information. <em>Strength:</em> accurate, comprehensive. <em>Limitation:</em> feel institutional, assume trust that may not exist.</p>
+        </div>
+        <div class="barrier-card">
+          <div class="barrier-type">Adjusted Expectation</div>
+          <h4>Living with Uncertainty</h4>
+          <p>Many parents simply live with unresolved anxiety—vaccinate while worried, or don't vaccinate while worried. Neither path feels good.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 3: Journey -->
+  <section class="journey-section" id="journey">
+    <div class="journey-container">
+      <div class="journey-intro reveal">
+        <span class="section-number">03</span>
+        <h2 class="section-title">The User Journey</h2>
+        <p class="section-intro">Eight phases, 10-15 minutes total. Each phase serves a specific purpose in moving from emotional validation to reflective exploration.</p>
+      </div>
+      
+      <div class="journey-flow">
+        <div class="journey-line"></div>
+        
+        <div class="journey-phase reveal">
+          <div class="phase-content">
+            <div class="phase-time">~1 minute</div>
+            <h4>Entry</h4>
+            <p>Capture the concern in the user's own language. A single open text field asks: "What's on your mind about vaccines?" No judgment, no structure—just space to speak.</p>
+          </div>
+          <div class="phase-node">1</div>
+          <div class="phase-visual">
+            <div class="phase-visual-inner">
+              <div class="phase-visual-icon"><span class="icon-text">Aa</span></div>
+              <div class="phase-visual-label">Open text input</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="journey-phase reveal">
+          <div class="phase-content">
+            <div class="phase-time">~30 seconds</div>
+            <h4>Emotion Check-In</h4>
+            <p>Acknowledge emotional state. Chips for selection (protective, cautious, skeptical, confused, frustrated, worried) plus an intensity slider. Creates baseline data for pre/post comparison.</p>
+          </div>
+          <div class="phase-node">2</div>
+          <div class="phase-visual">
+            <div class="phase-visual-inner">
+              <div class="phase-visual-icon"><span class="icon-bar"></span><span class="icon-bar short"></span><span class="icon-bar"></span></div>
+              <div class="phase-visual-label">Emotion chips + intensity</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="journey-phase reveal">
+          <div class="phase-content">
+            <div class="phase-time">3-5 minutes</div>
+            <h4>Deep Canvassing</h4>
+            <p>A 5-turn conversation structure: story elicitation → reflection → analogical bridge → connection → transition. LLM-powered but tightly constrained by MI principles.</p>
+          </div>
+          <div class="phase-node">3</div>
+          <div class="phase-visual">
+            <div class="phase-visual-inner">
+              <div class="phase-visual-icon"><span class="icon-bubble"></span><span class="icon-bubble small"></span></div>
+              <div class="phase-visual-label">Conversational UI</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="journey-phase reveal">
+          <div class="phase-content">
+            <div class="phase-time">Automatic</div>
+            <h4>Router</h4>
+            <p>Behind the scenes: map concern text + canvassing content to mental models. Confidence scoring determines which 1-3 Explorable Explanations to show.</p>
+          </div>
+          <div class="phase-node">4</div>
+          <div class="phase-visual">
+            <div class="phase-visual-inner">
+              <div class="phase-visual-icon"><span class="icon-branch"></span></div>
+              <div class="phase-visual-label">Mental model detection</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="journey-phase reveal">
+          <div class="phase-content">
+            <div class="phase-time">5-8 minutes</div>
+            <h4>Explorable Explanations</h4>
+            <p>Hand-designed interactive experiences, one per mental model. Each follows a 4-step pedagogical arc: Activate → Anomaly → Reframe → Integrate.</p>
+          </div>
+          <div class="phase-node">5</div>
+          <div class="phase-visual">
+            <div class="phase-visual-inner">
+              <div class="phase-visual-icon"><span class="icon-interact"></span></div>
+              <div class="phase-visual-label">Interactive visualizations</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="journey-phase reveal">
+          <div class="phase-content">
+            <div class="phase-time">2-5 minutes</div>
+            <h4>Wrap-Up Conversation</h4>
+            <p>Return to conversational mode. Process what they saw, answer factual questions with substantive responses (not deflection), consolidate any shift.</p>
+          </div>
+          <div class="phase-node">6</div>
+          <div class="phase-visual">
+            <div class="phase-visual-inner">
+              <div class="phase-visual-icon"><span class="icon-qa">Q&A</span></div>
+              <div class="phase-visual-label">Factual Q&A</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="journey-phase reveal">
+          <div class="phase-content">
+            <div class="phase-time">~30 seconds</div>
+            <h4>Post Check-In</h4>
+            <p>Compare current emotional state to baseline. "How heavy is this feeling now?" Options: lighter, same, heavier, hard to say. Key efficacy metric.</p>
+          </div>
+          <div class="phase-node">7</div>
+          <div class="phase-visual">
+            <div class="phase-visual-inner">
+              <div class="phase-visual-icon"><span class="icon-compare">↔</span></div>
+              <div class="phase-visual-label">Pre/post comparison</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="journey-phase reveal">
+          <div class="phase-content">
+            <div class="phase-time">~1 minute</div>
+            <h4>Closing</h4>
+            <p>Warm exit with wave animation. Option to save a personalized summary, explore another concern, or simply close. "You can come back anytime."</p>
+          </div>
+          <div class="phase-node">8</div>
+          <div class="phase-visual">
+            <div class="phase-visual-inner">
+              <div class="phase-visual-icon"><span class="icon-wave">~</span></div>
+              <div class="phase-visual-label">Summary + next steps</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Section 4: Mental Models -->
+  <section class="section" id="models">
+    <div class="section-wide">
+      <span class="section-number reveal">04</span>
+      <h2 class="section-title reveal">The Mental Model Taxonomy</h2>
+      <p class="section-intro reveal">12 mental models across 3 clusters. The Router maps user concerns to relevant models, selecting 1-3 Explorable Explanations to show.</p>
+      
+      <div class="mm-explorer">
+        <!-- Cluster A -->
+        <div class="mm-cluster reveal">
+          <div class="mm-cluster-header">
+            <span class="mm-cluster-badge evidence">Cluster A</span>
+            <h3 class="mm-cluster-title">How Evidence Feels</h3>
+          </div>
+          <div class="mm-grid">
+            <div class="mm-card evidence">
+              <span class="mm-card-id">timing_causation</span>
+              <h4 class="mm-card-name">Timing creates causation</h4>
+              <p class="mm-card-desc">Post-hoc reasoning about temporal coincidence. "It happened after the shot, so the shot caused it."</p>
+              <p class="mm-card-signals">"right after the shot," "then he changed," "ever since that appointment"</p>
+            </div>
+            <div class="mm-card evidence">
+              <span class="mm-card-id">stories_over_statistics</span>
+              <h4 class="mm-card-name">One story within many</h4>
+              <p class="mm-card-desc">Anecdotal evidence weighted over population data. Vivid individual experiences feel more real than abstract numbers.</p>
+              <p class="mm-card-signals">"my friend's kid," "I saw it happen," "she's certain"</p>
+            </div>
+            <div class="mm-card evidence">
+              <span class="mm-card-id">absence_as_unknown</span>
+              <h4 class="mm-card-name">Unknown = risky</h4>
+              <p class="mm-card-desc">What we don't know yet is framed as dangerous. Uncertainty itself becomes evidence of risk.</p>
+              <p class="mm-card-signals">"long-term effects," "too new," "haven't studied enough"</p>
+            </div>
+            <div class="mm-card evidence">
+              <span class="mm-card-id">omission_bias</span>
+              <h4 class="mm-card-name">Action vs. inaction</h4>
+              <p class="mm-card-desc">Preference for harm from inaction over harm from action. "At least it wasn't my fault."</p>
+              <p class="mm-card-signals">"if I do nothing and something happens," "couldn't live with myself"</p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Cluster B -->
+        <div class="mm-cluster reveal">
+          <div class="mm-cluster-header">
+            <span class="mm-cluster-badge threat">Cluster B</span>
+            <h3 class="mm-cluster-title">What Feels Threatening</h3>
+          </div>
+          <div class="mm-grid">
+            <div class="mm-card threat">
+              <span class="mm-card-id">purity_violation</span>
+              <h4 class="mm-card-name">What goes in</h4>
+              <p class="mm-card-desc">Contamination and purity intuitions. Injecting "foreign substances" into a child's body feels inherently wrong.</p>
+              <p class="mm-card-signals">"toxins," "chemicals," "unnatural," "injecting stuff"</p>
+            </div>
+            <div class="mm-card threat">
+              <span class="mm-card-id">overload_fragility</span>
+              <h4 class="mm-card-name">Too much, too fast</h4>
+              <p class="mm-card-desc">Body-as-delicate-system framing. A small body can't possibly handle so many antigens at once.</p>
+              <p class="mm-card-signals">"so many at once," "tiny body," "immune system can't handle"</p>
+            </div>
+            <div class="mm-card threat">
+              <span class="mm-card-id">low_threat_perception</span>
+              <h4 class="mm-card-name">These diseases aren't a risk</h4>
+              <p class="mm-card-desc">Complacency born from vaccine success. The diseases feel historical, not present.</p>
+              <p class="mm-card-signals">"nobody gets measles anymore," "mild childhood illness"</p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Cluster C -->
+        <div class="mm-cluster reveal">
+          <div class="mm-cluster-header">
+            <span class="mm-cluster-badge trust">Cluster C</span>
+            <h3 class="mm-cluster-title">Who and What to Trust</h3>
+          </div>
+          <div class="mm-grid">
+            <div class="mm-card trust">
+              <span class="mm-card-id">system_mistrust</span>
+              <h4 class="mm-card-name">They've lied before</h4>
+              <p class="mm-card-desc">Institutional distrust based on real historical failures. Pharma, government, media—all suspect.</p>
+              <p class="mm-card-signals">"Big Pharma," "profit motive," "cover-up," "follow the money"</p>
+            </div>
+            <div class="mm-card trust">
+              <span class="mm-card-id">provider_trust_mismatch</span>
+              <h4 class="mm-card-name">I trust my doctor, but...</h4>
+              <p class="mm-card-desc">Granular trust distinctions. The personal relationship is good, but they "just follow guidelines."</p>
+              <p class="mm-card-signals">"my pediatrician is good, but," "don't have time to explain"</p>
+            </div>
+            <div class="mm-card trust">
+              <span class="mm-card-id">autonomy_identity</span>
+              <h4 class="mm-card-name">Don't tell me what to do</h4>
+              <p class="mm-card-desc">Reactance to perceived coercion. Mandates and pressure trigger resistance.</p>
+              <p class="mm-card-signals">"my child, my choice," "parental rights"</p>
+            </div>
+            <div class="mm-card trust">
+              <span class="mm-card-id">community_norms</span>
+              <h4 class="mm-card-name">My community sees this differently</h4>
+              <p class="mm-card-desc">In-group identity and norms. "People like us" don't do this.</p>
+              <p class="mm-card-signals">"in our church," "the moms I know," "our culture"</p>
+            </div>
+            <div class="mm-card trust">
+              <span class="mm-card-id">personal_history</span>
+              <h4 class="mm-card-name">I had a bad experience</h4>
+              <p class="mm-card-desc">Embodied memory and family narrative. First-person or close-proximity experience anchors present fear.</p>
+              <p class="mm-card-signals">"I had a reaction," "runs in our family"</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Section 5: EE Arc -->
+  <section class="ee-arc-section" id="design">
+    <div class="ee-arc-container">
+      <div class="ee-arc-header reveal">
+        <span class="section-number">05</span>
+        <h2 class="section-title">The Explorable Explanation Arc</h2>
+        <p class="section-intro">Each EE follows a 4-step pedagogical arc designed to create productive cognitive disequilibrium—not by arguing, but by revealing.</p>
+      </div>
+      
+      <div class="arc-steps">
+        <div class="arc-step reveal reveal-delay-1">
+          <div class="arc-step-number">1</div>
+          <h4 class="arc-step-name">Activate</h4>
+          <p class="arc-step-desc">Surface the existing mental model through a question or scenario. "What do you expect to see?"</p>
+        </div>
+        
+        <div class="arc-step reveal reveal-delay-2">
+          <div class="arc-step-number">2</div>
+          <h4 class="arc-step-name">Anomaly</h4>
+          <p class="arc-step-desc">Present data or simulation that doesn't fit the model well. Create cognitive friction without forcing a conclusion.</p>
+        </div>
+        
+        <div class="arc-step reveal reveal-delay-3">
+          <div class="arc-step-number">3</div>
+          <h4 class="arc-step-name">Reframe</h4>
+          <p class="arc-step-desc">Introduce an alternative framework that better accounts for the anomaly. Offer, don't impose.</p>
+        </div>
+        
+        <div class="arc-step reveal reveal-delay-4">
+          <div class="arc-step-number">4</div>
+          <h4 class="arc-step-name">Integrate</h4>
+          <p class="arc-step-desc">User applies new framework to their own concern. Reflection chips, optional free text, micro-affirmation.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Section 6: Theoretical Foundations -->
+  <section class="section" id="science">
+    <div class="section-wide">
+      <span class="section-number reveal">06</span>
+      <h2 class="section-title reveal">Science of Learning</h2>
+      <p class="section-intro reveal">The tool draws on evidence-based frameworks across communication, learning science, cognitive science, and identity research—each with specific applications to the design.</p>
+      
+      <div class="theory-grid reveal">
+        <div class="theory-card">
+          <div class="theory-category">Communication</div>
+          <h4 class="theory-name">Motivational Interviewing</h4>
+          <p class="theory-desc">Express empathy, develop discrepancy gently, roll with resistance, support self-efficacy. Shapes all LLM system prompts and conversational flow. <span class="citation">(Miller & Rollnick, 2013)</span></p>
+        </div>
+        <div class="theory-card">
+          <div class="theory-category">Communication</div>
+          <h4 class="theory-name">Deep Canvassing</h4>
+          <p class="theory-desc">Non-judgmental listening, analogical perspective-taking, narrative exchange. User shares their story before seeing any evidence. Proven to create durable attitude change. <span class="citation">(Broockman & Kalla, 2016)</span></p>
+        </div>
+        <div class="theory-card">
+          <div class="theory-category">Communication</div>
+          <h4 class="theory-name">Self-Affirmation Theory</h4>
+          <p class="theory-desc">Affirming values first reduces defensiveness. The tool affirms identity as a thoughtful, protective parent BEFORE presenting any challenging information. <span class="citation">(Steele, 1988)</span></p>
+        </div>
+        <div class="theory-card">
+          <div class="theory-category">Communication</div>
+          <h4 class="theory-name">Inoculation Theory</h4>
+          <p class="theory-desc">Pre-exposure to weakened misleading arguments builds resistance. EEs show HOW reasoning patterns work, framed as empowerment, not correction. <span class="citation">(McGuire, 1961; van der Linden, 2017)</span></p>
+        </div>
+        <div class="theory-card">
+          <div class="theory-category">Learning Science</div>
+          <h4 class="theory-name">Constructivism</h4>
+          <p class="theory-desc">Learners actively construct knowledge by revising mental models through cognitive conflict (disequilibrium). EEs create anomalies that don't fit existing schema, prompting accommodation—the revision is internal, not imposed. <span class="citation">(Piaget, 1976; Vygotsky, 1978)</span></p>
+        </div>
+        <div class="theory-card">
+          <div class="theory-category">Learning Science</div>
+          <h4 class="theory-name">Behaviorism</h4>
+          <p class="theory-desc">Immediate positive reinforcement shapes engagement and reduces anxiety. Micro-affirmations after every interaction, no "wrong" answers anywhere, progress indicators provide completion sense. <span class="citation">(Skinner, 1953)</span></p>
+        </div>
+        <div class="theory-card">
+          <div class="theory-category">Cognitive Science</div>
+          <h4 class="theory-name">Dual Process Theory</h4>
+          <p class="theory-desc">System 1 (fast, intuitive) sees timing and infers causation; System 2 (slow, analytical) can recognize patterns as coincidence. EEs create pause to engage System 2 without triggering defensiveness. <span class="citation">(Kahneman, 2011)</span></p>
+        </div>
+        <div class="theory-card">
+          <div class="theory-category">Cognitive Science</div>
+          <h4 class="theory-name">Availability Heuristic</h4>
+          <p class="theory-desc">Vivid, emotionally salient stories are more cognitively "available" than abstract statistics, leading to overweighting. Don't dismiss stories—expand the story space to include many stories. <span class="citation">(Tversky & Kahneman, 1973)</span></p>
+        </div>
+        <div class="theory-card">
+          <div class="theory-category">Cognitive Science</div>
+          <h4 class="theory-name">Narrative Transportation</h4>
+          <p class="theory-desc">When people are "transported" into a narrative, they are more open to attitude change embedded in that narrative. Honor the user's story; offer EEs as "another angle," not "the truth." <span class="citation">(Green & Brock, 2000)</span></p>
+        </div>
+        <div class="theory-card">
+          <div class="theory-category">Identity</div>
+          <h4 class="theory-name">Identity-Protective Cognition</h4>
+          <p class="theory-desc">Central framework. People process information in ways that protect their identity and group membership. Hesitancy is about being a "careful, questioning parent" rather than about vaccines per se. Never threaten identity. <span class="citation">(Kahan, 2017)</span></p>
+        </div>
+        <div class="theory-card">
+          <div class="theory-category">Learning Science</div>
+          <h4 class="theory-name">Explorable Explanations</h4>
+          <p class="theory-desc">Interactive documents where readers can play with the author's assumptions and models. Active reading environments that transform passive consumption into engaged exploration. <span class="citation">(Victor, 2011)</span></p>
+        </div>
+        <div class="theory-card">
+          <div class="theory-category">Cognitive Science</div>
+          <h4 class="theory-name">Sensemaking</h4>
+          <p class="theory-desc">Iterative information foraging and synthesis. Users forage based on their own questions, build tentative mental models, test those models by manipulating variables, and refine understanding. <span class="citation">(Pirolli & Card, 2005)</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Section 7: Expert Insights -->
+  <section class="expert-section">
+    <div class="section-wide">
+      <span class="section-number reveal">07</span>
+      <h2 class="section-title reveal">Expert Interviews</h2>
+      <p class="section-intro reveal">Insights from health communication practitioners, physicians, and learning scientists shaped every aspect of the tool's design.</p>
+      
+      <div class="expert-grid">
+        <div class="expert-card reveal">
+          <div class="expert-header">
+            <h4 class="expert-name">Dr. Lonnie Shumsky</h4>
+            <p class="expert-role">Health Communication Practitioner, Physician, Parent</p>
+          </div>
+          <div class="expert-quote">
+            <blockquote>The moment a parent feels judged, they stop listening. Not because they're stubborn, but because their brain literally shifts into defensive mode. You have to earn the right to share information.</blockquote>
+          </div>
+        </div>
+        
+        <div class="expert-card reveal">
+          <div class="expert-header">
+            <h4 class="expert-name">Dr. Gagan Grover</h4>
+            <p class="expert-role">Internal Medicine Physician, Parent</p>
+          </div>
+          <div class="expert-quote">
+            <blockquote>Even clinicians skim abstracts rather than deeply evaluating studies. We need sixty-second ways to orient ourselves to what patients are actually worried about.</blockquote>
+          </div>
+        </div>
+        
+        <div class="expert-card reveal">
+          <div class="expert-header">
+            <h4 class="expert-name">Ruby Singh</h4>
+            <p class="expert-role">Physician Associate, Parent</p>
+          </div>
+          <div class="expert-quote">
+            <blockquote>Even knowing everything I know, I still felt that moment of fear with my own kids. Professional training doesn't eliminate the visceral protective instinct.</blockquote>
+          </div>
+        </div>
+        
+        <div class="expert-card reveal">
+          <div class="expert-header">
+            <h4 class="expert-name">Dr. Victor Lee</h4>
+            <p class="expert-role">Associate Professor, Stanford GSE</p>
+          </div>
+          <div class="expert-quote">
+            <blockquote>Misconceptions aren't wrong beliefs to correct—they're coherent inferences from observations. You can't just tell them they're wrong. You have to offer a more compelling explanation for what they've observed.</blockquote>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Section 8: Risks -->
+  <section class="section">
+    <div class="section-wide">
+      <span class="section-number reveal">08</span>
+      <h2 class="section-title reveal">Risks to Mitigate</h2>
+      
+      <div class="risk-list">
+        <div class="risk-card reveal">
+          <div class="risk-icon"></div>
+          <div class="risk-content">
+            <h4>Backfire Effect</h4>
+            <p class="risk-desc">Challenging beliefs could entrench them further, especially if users feel judged, manipulated, or condescended to.</p>
+            <div class="risk-mitigation">
+              <strong>Mitigation:</strong> Emotion-first design, deep canvassing before any evidence, continuous affirmation of parental identity, never position user as "wrong" or "fooled."
+            </div>
+          </div>
+        </div>
+        
+        <div class="risk-card reveal">
+          <div class="risk-icon"></div>
+          <div class="risk-content">
+            <h4>LLM Hallucination</h4>
+            <p class="risk-desc">AI could generate inaccurate health information, undermining trust and potentially causing real harm.</p>
+            <div class="risk-mitigation">
+              <strong>Mitigation:</strong> LLM handles only conversation and reflection, never factual claims. All health information is human-curated and hard-coded in a factual claims registry.
+            </div>
+          </div>
+        </div>
+        
+        <div class="risk-card reveal">
+          <div class="risk-icon"></div>
+          <div class="risk-content">
+            <h4>Perceived Manipulation</h4>
+            <p class="risk-desc">If users feel the tool is trying to manipulate them—even gently—trust collapses immediately and the experience backfires.</p>
+            <div class="risk-mitigation">
+              <strong>Mitigation:</strong> Explicit framing as "exploration, not persuasion." User controls pacing and exit. Success defined as "clearer thinking" not "behavior change."
+            </div>
+          </div>
+        </div>
+        
+        <div class="risk-card reveal">
+          <div class="risk-icon"></div>
+          <div class="risk-content">
+            <h4>Cognitive Overload</h4>
+            <p class="risk-desc">Too many concepts, interactions, or screens could overwhelm users and cause drop-off before meaningful engagement.</p>
+            <div class="risk-mitigation">
+              <strong>Mitigation:</strong> Strict 10-15 minute target. Router selects only 1-3 EEs based on relevance. User can exit at any time. Each EE has clear arc with defined endpoint.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Section 9: Metrics -->
+  <section class="metrics-section" id="evaluation">
+    <div class="section-wide">
+      <span class="section-number reveal">09</span>
+      <h2 class="section-title reveal">Success Metrics</h2>
+      
+      <div class="metrics-grid reveal">
+        <div class="metric-card">
+          <div class="metric-value">70%+</div>
+          <div class="metric-label">Completion rate</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-value">40%+</div>
+          <div class="metric-label">Report "lighter than before"</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-value">&lt;15m</div>
+          <div class="metric-label">Average session duration</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-value">High</div>
+          <div class="metric-label">"Felt respected" rating</div>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Section 10: Assessments -->
+  <section class="section">
+    <div class="section-wide">
+      <span class="section-number reveal">10</span>
+      <h2 class="section-title reveal">Learning Assessments</h2>
+      <p class="section-intro reveal">All measurement is embedded in interactions—no separate surveys. Data collection happens naturally as users engage with the tool.</p>
+      
+      <div class="assessment-grid">
+        <div class="assessment-card formative reveal">
+          <div class="assessment-type">Formative</div>
+          <h4>Embedded Throughout</h4>
+          <ul class="assessment-list">
+            <li>Emotion chip selection + intensity slider — baseline emotional state</li>
+            <li>Canvassing conversation content — story quality, key reflections, extracted concerns</li>
+            <li>EE interaction patterns — time spent, interactions completed, chips selected</li>
+            <li>Wrap-up questions asked — topics of interest, factual understanding</li>
+            <li>Post check-in comparison — lighter/same/heavier than before</li>
+          </ul>
+        </div>
+        
+        <div class="assessment-card summative reveal">
+          <div class="assessment-type">Summative</div>
+          <h4>End of Experience</h4>
+          <ul class="assessment-list">
+            <li>Questions generated for provider — quality, specificity, actionability</li>
+            <li>Summary export — whether users choose to save their reflection</li>
+            <li>Completion rate — percentage who finish vs. drop at each phase</li>
+            <li>Return visits — whether users come back to explore other concerns</li>
+            <li>Pre/post emotional shift — direction and magnitude of change</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Section 11: Technical -->
+  <section class="section" id="technical">
+    <div class="section-wide">
+      <span class="section-number reveal">11</span>
+      <h2 class="section-title reveal">Technical Environment</h2>
+      
+      <div class="tech-grid reveal">
+        <div class="tech-item">
+          <div class="tech-label">Environment</div>
+          <div class="tech-value">Web (responsive)</div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-label">Mode</div>
+          <div class="tech-value">Asynchronous, self-paced</div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-label">Framework</div>
+          <div class="tech-value">React + TypeScript</div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-label">Styling</div>
+          <div class="tech-value">Tailwind CSS</div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-label">Animation</div>
+          <div class="tech-value">Framer Motion</div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-label">LLM</div>
+          <div class="tech-value">Claude API</div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-label">Database</div>
+          <div class="tech-value">PostgreSQL</div>
+        </div>
+        <div class="tech-item">
+          <div class="tech-label">Visualizations</div>
+          <div class="tech-value">Hand-crafted SVG/CSS</div>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <!-- References Section -->
+  <section class="references-section" id="references">
+    <div class="section-wide">
+      <span class="section-number reveal">12</span>
+      <h2 class="section-title reveal">References</h2>
+      
+      <div class="references-list reveal">
+        <div class="reference-item">
+          <strong>Broockman, D., & Kalla, J.</strong> (2016). Durably reducing transphobia: A field experiment on door-to-door canvassing. <em>Science, 352</em>(6282), 220-224.
+        </div>
+        <div class="reference-item">
+          <strong>Green, M. C., & Brock, T. C.</strong> (2000). The role of transportation in the persuasiveness of public narratives. <em>Journal of Personality and Social Psychology, 79</em>(5), 701-721.
+        </div>
+        <div class="reference-item">
+          <strong>Kahan, D. M.</strong> (2017). Misconceptions, misinformation, and the logic of identity-protective cognition. <em>Cultural Cognition Project Working Paper Series</em>, No. 164.
+        </div>
+        <div class="reference-item">
+          <strong>Kahneman, D.</strong> (2011). <em>Thinking, fast and slow</em>. Farrar, Straus and Giroux.
+        </div>
+        <div class="reference-item">
+          <strong>McGuire, W. J.</strong> (1961). The effectiveness of supportive and refutational defenses in immunizing and restoring beliefs against persuasion. <em>Sociometry, 24</em>(2), 184-197.
+        </div>
+        <div class="reference-item">
+          <strong>Miller, W. R., & Rollnick, S.</strong> (2013). <em>Motivational interviewing: Helping people change</em> (3rd ed.). Guilford Press.
+        </div>
+        <div class="reference-item">
+          <strong>Piaget, J.</strong> (1976). Piaget's theory. In B. Inhelder, H. H. Chipman, & C. Zwingmann (Eds.), <em>Piaget and his school</em> (pp. 11-23). Springer.
+        </div>
+        <div class="reference-item">
+          <strong>Pirolli, P., & Card, S.</strong> (2005). The sensemaking process and leverage points for analyst technology. <em>Proceedings of the International Conference on Intelligence Analysis, 5</em>, 2-4.
+        </div>
+        <div class="reference-item">
+          <strong>Skinner, B. F.</strong> (1953). <em>Science and human behavior</em>. Macmillan.
+        </div>
+        <div class="reference-item">
+          <strong>Steele, C. M.</strong> (1988). The psychology of self-affirmation: Sustaining the integrity of the self. <em>Advances in Experimental Social Psychology, 21</em>, 261-302.
+        </div>
+        <div class="reference-item">
+          <strong>Tversky, A., & Kahneman, D.</strong> (1973). Availability: A heuristic for judging frequency and probability. <em>Cognitive Psychology, 5</em>(2), 207-232.
+        </div>
+        <div class="reference-item">
+          <strong>van der Linden, S.</strong> (2017). Beating the cognitive vaccine crisis: The case for inoculation. <em>Nature Human Behaviour, 1</em>(1), 1-2.
+        </div>
+        <div class="reference-item">
+          <strong>Victor, B.</strong> (2011). <em>Explorable explanations</em>. Retrieved from http://worrydream.com/ExplorableExplanations/
+        </div>
+        <div class="reference-item">
+          <strong>Vygotsky, L. S.</strong> (1978). <em>Mind in society: The development of higher psychological processes</em>. Harvard University Press.
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Footer -->
+  <footer>
+    <div class="footer-content">
+      <div class="footer-logo">Vaccine Confidence Navigator</div>
+      <p class="footer-tagline">"It's okay wherever you land; this is space to think."</p>
+      <p class="footer-meta">EDUC/ENGR 391 · Fall 2025 · Stanford University</p>
+    </div>
+  </footer>
+  
+  <!-- Scripts -->
+  <script>
+    // Scroll-triggered reveals
+    const reveals = document.querySelectorAll('.reveal');
+    
+    const revealOnScroll = () => {
+      reveals.forEach(el => {
+        const rect = el.getBoundingClientRect();
+        const windowHeight = window.innerHeight;
+        
+        if (rect.top < windowHeight - 100) {
+          el.classList.add('visible');
+        }
+      });
+    };
+    
+    window.addEventListener('scroll', revealOnScroll);
+    revealOnScroll();
+    
+    // Navigation scroll state
+    const nav = document.querySelector('.nav');
+    const navProgress = document.querySelector('.nav-progress');
+    
+    window.addEventListener('scroll', () => {
+      // Nav background
+      if (window.scrollY > 100) {
+        nav.classList.add('scrolled');
+      } else {
+        nav.classList.remove('scrolled');
+      }
+      
+      // Progress bar
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = (window.scrollY / docHeight) * 100;
+      navProgress.style.width = progress + '%';
+    });
+    
+    // Smooth scroll for nav links
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function(e) {
+        e.preventDefault();
+        const target = document.querySelector(this.getAttribute('href'));
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+  </script>
+</body>
+</html>
